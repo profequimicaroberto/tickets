@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E6E70">
+<title>Tickets de salida</title>
+<style>
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+:root{--verde:#0E6E70;--verde2:#16767A;--rojo:#C30040;--rojo2:#A4123A;--gris:#5b6b6c;--fondo:#f3f7f7}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:#1d2b2c;font-size:16px}
+button{font:inherit;cursor:pointer}
+.oculto{display:none!important}
+.pant{max-width:640px;margin:0 auto;padding:16px 16px 40px}
+.barra{display:flex;align-items:center;gap:10px;background:var(--verde);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5}
+.barra h1{font-size:19px;margin:0;flex:1;font-weight:700}
+.barra button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:8px;padding:7px 12px;font-size:15px}
+.estado{font-size:14px;color:var(--gris);margin:4px 0 16px;min-height:20px}
+.estado.alerta{color:var(--rojo2);font-weight:600}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:16px;font-size:18px;font-weight:700;margin:10px 0;text-align:left}
+.btn small{display:block;font-weight:400;font-size:14px;opacity:.85;margin-top:3px}
+.btn.prim{background:var(--verde);color:#fff}
+.btn.sec{background:#fff;color:var(--verde);border:2px solid var(--verde)}
+.btn.peq{display:inline-block;width:auto;padding:10px 16px;font-size:16px;text-align:center;margin:6px 6px 6px 0}
+.btn.rojo{background:var(--rojo);color:#fff}
+.tarjeta{background:#fff;border-radius:12px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+label.campo{display:block;font-weight:600;margin:14px 0 6px}
+select,input[type=text],input[type=url],input[type=date]{width:100%;font:inherit;padding:11px 12px;border:1px solid #b9c7c8;border-radius:10px;background:#fff}
+.letras{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.letras b{width:30px}
+.letra{min-width:46px;height:46px;border-radius:50%;border:2px solid #9fb1b2;background:#fff;font-size:18px;font-weight:700;color:#344}
+.letra.si{background:var(--verde);border-color:var(--verde);color:#fff}
+.letra.ancha{border-radius:23px;padding:0 12px;font-size:14px}
+.chk{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #eef2f2}
+.chk input{width:22px;height:22px}
+table.lista{width:100%;border-collapse:collapse;font-size:15px}
+table.lista td,table.lista th{padding:8px 6px;border-bottom:1px solid #e3eaea;text-align:left}
+table.lista th{color:var(--gris);font-weight:600;font-size:13px}
+table.lista tr.fila{cursor:pointer}
+table.lista tr.sel td{background:#eef6f6}
+table.lista td.acc{background:#eef6f6;padding:4px 6px 10px}
+.aus{color:#6a6f9a;font-weight:700}
+.ok{color:#127a3a;font-weight:700}.mal{color:var(--rojo2);font-weight:700}.falta{color:#98a3a4}
+.aviso{background:#fff4e5;border-left:4px solid #e08a00;padding:10px 12px;border-radius:8px;margin:10px 0;font-size:15px}
+/* Escáner */
+#escaner{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}
+#escaner .vista{position:relative;flex:1;overflow:hidden}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#lienzo{position:absolute;inset:0;width:100%;height:100%}
+#escaner .top{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;padding:12px;padding-top:max(12px,env(safe-area-inset-top));z-index:3}
+#escaner .top button{background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:16px}
+#guia{position:absolute;left:5%;right:5%;top:50%;transform:translateY(-50%);aspect-ratio:100/24;border:3px dashed rgba(255,255,255,.75);border-radius:6px;pointer-events:none}
+#msgEsc{position:absolute;left:0;right:0;top:calc(max(12px,env(safe-area-inset-top)) + 52px);text-align:center;color:#fff;font-size:16px;text-shadow:0 1px 3px #000;padding:0 12px}
+#panel{background:#fff;max-height:58vh;overflow:auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+#panel .nom{font-size:19px;font-weight:700}
+#panel .sub{color:var(--gris);font-size:14px;margin-top:2px}
+.resps{display:flex;gap:8px;margin:10px 0}
+.resp{flex:1;text-align:center;border-radius:10px;padding:8px 4px;background:#eef3f3;font-weight:700;font-size:18px}
+.resp small{display:block;font-size:12px;font-weight:600;color:var(--gris)}
+.resp.bien{background:#dff3e6;color:#127a3a}.resp.malo{background:#fbe1e8;color:var(--rojo2)}
+.punt{font-size:22px;font-weight:800;color:var(--verde)}
+.sello{display:inline-block;font-size:13px;font-weight:700;border-radius:20px;padding:3px 10px;margin-left:6px;vertical-align:middle}
+.sello.g{background:#dff3e6;color:#127a3a}.sello.p{background:#fff1d6;color:#8a5a00}
+/* Impresión */
+#impresion{background:#888;padding:0 0 20px;min-height:100vh}
+#impresion .barra-imp{position:sticky;top:0;z-index:5;background:var(--verde);color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#impresion .barra-imp p{margin:0;font-size:13px;flex:1 1 220px}
+#impresion .barra-imp button{border:0;border-radius:8px;padding:9px 14px;font-weight:700}
+#hojasWrap{transform-origin:top left;margin:14px auto 0}
+.hoja{width:216mm;height:330mm;background:#fff;position:relative;overflow:hidden;margin:0 auto 14px;font-family:"Times New Roman",Times,serif;color:#000;break-after:page;page-break-after:always}
+.hoja .logo{position:absolute;left:26.8mm;top:8.5mm;width:40.6mm;height:12.7mm}
+.hoja .dep{position:absolute;left:30mm;top:21.8mm;font-size:11pt;line-height:13.3pt}
+.pag1{position:absolute;left:18mm;top:34.9mm;width:180mm}
+.cab1{width:100%;border-collapse:collapse;font-size:12pt}
+.cab1 td{border:0.5pt solid #f4b183;padding:0.6mm 2.4mm;font-weight:700}
+.cab1 .t{background:#ec7c30;color:#fff;text-align:center;font-size:16pt;padding:0}
+.cab1 .p{background:#fae3d4}
+.cab1 .nombre{font-weight:400}
+.cab1 .p{white-space:nowrap}
+.instr{margin-top:6.2mm;font-size:12pt;line-height:1.16}
+.instr h3{font-size:12pt;margin:0 0 4.6mm}
+.instr ul{margin:0;padding-left:8.6mm}
+.instr li{text-align:justify;margin:0}
+.tk{position:absolute;left:18mm;width:180mm;height:33.5mm;border:0.3mm solid #000}
+.tk .c{height:5.5mm;border-bottom:0.3mm solid #000;display:flex;align-items:center;padding:0 1.6mm;font-size:12pt;gap:4mm;white-space:nowrap}
+.tk .c .n{font-weight:700;margin-left:auto}
+.tk .c .e{font-size:10.5pt;max-width:92mm;overflow:hidden;text-overflow:ellipsis}
+.tk svg{position:absolute;left:3.5mm;top:7.5mm;width:100mm;height:24mm}
+.tk .ins{position:absolute;left:110mm;top:9.5mm;width:66mm;font-size:11.5pt;line-height:1.18}
+@media print{
+  @page{size:216mm 330mm;margin:0}
+  body{background:#fff}
+  body>*:not(#impresion){display:none!important}
+  #impresion{display:block!important;background:#fff;padding:0}
+  #impresion .barra-imp{display:none!important}
+  #hojasWrap{transform:none!important;margin:0!important;height:auto!important}
+  .hoja{margin:0;box-shadow:none}
+}
+</style>
+</head>
+<body>
+
+<header class="barra" id="barraPrin"><h1 id="titulo">Tickets de salida</h1><button id="btnRecargar" title="Actualizar">Actualizar</button></header>
+
+<!-- INICIO -->
+<section class="pant" id="inicio">
+  <div class="estado" id="estado"></div>
+  <button class="btn prim" id="irEscanear">Escanear tickets<small>Apunta la cámara a un ticket y queda registrado</small></button>
+  <button class="btn sec" id="irPautas">Pautas de respuesta<small>Las respuestas correctas de cada ticket</small></button>
+  <button class="btn sec" id="irResultados">Resultados y ausentes<small>Notas por curso y marcar a quienes faltaron</small></button>
+  <button class="btn sec" id="irImprimir">Imprimir hojas<small>Hojas de respuesta con el nombre de cada estudiante</small></button>
+  <p style="margin-top:22px"><a href="#" id="irConfig" style="color:var(--verde)">Configuración</a> · <a href="#" id="abrirPlanilla" style="color:var(--verde)" target="_blank" rel="noopener">Abrir planilla</a></p>
+</section>
+
+<!-- CONFIGURACIÓN -->
+<section class="pant oculto" id="config">
+  <h2>Conectar con tu planilla</h2>
+  <p>Pega aquí el enlace de la aplicación web que copiaste desde Apps Script (termina en <b>/exec</b>).</p>
+  <input type="url" id="inApi" placeholder="https://script.google.com/macros/s/.../exec">
+  <button class="btn prim" id="guardarApi" style="text-align:center">Guardar y conectar</button>
+  <div class="estado" id="estadoCfg"></div>
+  <button class="btn sec peq oculto" id="volverCfg">Volver</button>
+</section>
+
+<!-- PAUTAS -->
+<section class="pant oculto" id="pautas">
+  <button class="btn sec peq volver">Volver</button>
+  <h2>Pauta de respuesta</h2>
+  <label class="campo">Ticket</label>
+  <select id="pTicket"></select>
+  <label class="campo">Respuestas correctas</label>
+  <div id="pLetras"></div>
+  <label class="campo">Fecha (opcional)</label>
+  <input type="date" id="pFecha">
+  <label class="campo">Cursos que usan esta pauta</label>
+  <div class="tarjeta" id="pCursos" style="padding:4px 14px"></div>
+  <button class="btn prim" id="pGuardar" style="text-align:center">Guardar pauta</button>
+  <div class="estado" id="pEstado"></div>
+</section>
+
+<!-- RESULTADOS -->
+<section class="pant oculto" id="resultados">
+  <button class="btn sec peq volver">Volver</button>
+  <h2>Resultados y ausentes</h2>
+  <label class="campo">Curso</label><select id="rCurso"></select>
+  <label class="campo">Ticket</label><select id="rTicket"></select>
+  <div id="rResumen" class="estado" style="margin-top:12px"></div>
+  <button class="btn sec peq" id="rCerrar">Marcar como ausentes a los que faltan</button>
+  <p class="estado" style="margin:4px 0 0">Toca a un estudiante para marcarlo ausente, como "no entregó" o para quitar su registro.</p>
+  <div class="tarjeta" style="padding:4px 8px"><table class="lista" id="rTabla"></table></div>
+</section>
+
+<!-- IMPRIMIR -->
+<section class="pant oculto" id="imprimir">
+  <button class="btn sec peq volver">Volver</button>
+  <h2>Imprimir hojas de respuesta</h2>
+  <label class="campo">Curso</label><select id="iCurso"></select>
+  <label class="campo">Estudiantes</label><select id="iEst"></select>
+  <label class="campo">Tickets de la hoja</label>
+  <select id="iRango"><option value="1">Tickets 1 al 8</option><option value="9">Tickets 9 al 16</option></select>
+  <label class="chk" style="border:0"><input type="checkbox" id="iInstr" checked> Incluir la página de instrucciones (por delante)</label>
+  <button class="btn prim" id="iVer" style="text-align:center">Ver hojas para imprimir</button>
+</section>
+
+<!-- ESCÁNER -->
+<section id="escaner" class="oculto">
+  <div class="vista">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="lienzo"></canvas>
+    <div id="guia"></div>
+    <div id="msgEsc">Encuadra un ticket con sus 4 cuadrados negros</div>
+    <div class="top"><button id="cerrarEsc">Terminar</button><span style="flex:1"></span><button id="btnLuz" class="oculto">Linterna</button></div>
+  </div>
+  <div id="panel"><div class="sub">Las lecturas aparecen aquí.</div></div>
+</section>
+
+<!-- VISTA DE IMPRESIÓN -->
+<section id="impresion" class="oculto">
+  <div class="barra-imp">
+    <button id="impVolver" style="background:#fff;color:var(--verde)">Volver</button>
+    <button id="impImprimir" style="background:var(--rojo);color:#fff">Imprimir</button>
+    <p>Papel <b>oficio</b>, escala <b>100 %</b>, márgenes <b>ninguno</b>. Si son dos páginas por estudiante, imprime a doble cara.</p>
+  </div>
+  <div id="hojasWrap"></div>
+</section>
+
+<script>
+// ===== Lector de tickets de salida (sin librerías) =====
+// Medidas en milímetros dentro de la zona de lectura (entre los bordes exteriores de los 4 cuadrados).
+var GEO = {
+  W: 100, H: 24, M: 7,
+  mk: [[3.5, 3.5], [96.5, 3.5], [96.5, 20.5], [3.5, 20.5]],
+  filas: [5, 12, 19],
+  cols: [19, 27, 35, 43, 51],
+  rb: 2.6,
+  celX0: 64.5, celY0: 5.1, paso: 4.6, celLado: 3, nCol: 6, nFil: 4,
+  blancos: [[57, 5], [57, 12], [57, 19], [59.5, 8.5], [59.5, 15.5], [25, 1.2], [45, 1.2], [70, 1.2], [80, 22.8], [30, 22.8], [91, 12]]
+};
+var LETRAS = ['A', 'B', 'C', 'D', 'E'];
+
+// ---- Código de 24 celdas: 1 fijo, curso(6), estudiante(6), ticket-1(4), control(6), 0 fijo ----
+function chkCodigo(bits) { // bits[1..16]
+  var s = 0; for (var i = 1; i <= 16; i++) s += bits[i] * (i * 7 + 3);
+  return s % 64;
+}
+function codificar(cursoId, n, ticket) {
+  var b = [1];
+  function push(v, k) { for (var i = k - 1; i >= 0; i--) b.push((v >> i) & 1); }
+  push(cursoId, 6); push(n, 6); push(ticket - 1, 4);
+  push(chkCodigo(b), 6);
+  b.push(0);
+  return b; // 24
+}
+function decodificar(b) {
+  if (b[0] !== 1 || b[23] !== 0) return null;
+  function get(a, k) { var v = 0; for (var i = 0; i < k; i++) v = v * 2 + b[a + i]; return v; }
+  var curso = get(1, 6), n = get(7, 6), t = get(13, 4) + 1, chk = get(17, 6);
+  if (chk !== chkCodigo(b)) return null;
+  if (curso < 1 || n < 1) return null;
+  return { cursoId: curso, n: n, ticket: t };
+}
+
+// ---- Homografía (de mm a píxeles) ----
+function homografia(src, dst) {
+  var A = [], i;
+  for (i = 0; i < 4; i++) {
+    var x = src[i][0], y = src[i][1], u = dst[i][0], v = dst[i][1];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u]);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y, v]);
+  }
+  for (var c = 0; c < 8; c++) {
+    var p = c; for (var r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    var t = A[c]; A[c] = A[p]; A[p] = t;
+    if (Math.abs(A[c][c]) < 1e-12) return null;
+    for (r = 0; r < 8; r++) if (r !== c) {
+      var f = A[r][c] / A[c][c];
+      for (var k = c; k < 9; k++) A[r][k] -= f * A[c][k];
+    }
+  }
+  var h = []; for (i = 0; i < 8; i++) h.push(A[i][8] / A[i][i]); h.push(1);
+  return h;
+}
+function aplicarH(h, x, y) {
+  var w = h[6] * x + h[7] * y + h[8];
+  return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w];
+}
+
+// ---- Buscar los cuadrados negros ----
+function buscarCuadrados(g, w, h) {
+  var N = w * h, I = new Uint32Array((w + 1) * (h + 1)), x, y, i;
+  for (y = 0; y < h; y++) {
+    var fila = 0;
+    for (x = 0; x < w; x++) { fila += g[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + fila; }
+  }
+  var r = Math.max(8, Math.round(Math.min(w, h) / 7)), osc = new Uint8Array(N);
+  for (y = 0; y < h; y++) {
+    var y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+    for (x = 0; x < w; x++) {
+      var x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+      var s = I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0];
+      var area = (x1 - x0) * (y1 - y0);
+      if (g[y * w + x] * area < s * 0.72) osc[y * w + x] = 1;
+    }
+  }
+  var lab = new Int32Array(N), pila = new Int32Array(N), comps = [], maxA = N / 30, minA = Math.max(30, N / 40000);
+  for (i = 0; i < N; i++) {
+    if (!osc[i] || lab[i]) continue;
+    var id = comps.length + 1, sp = 0, a = 0, sx = 0, sy = 0;
+    var mnx = 1e9, mxx = -1, mny = 1e9, mxy = -1;
+    var e = { minX: null, maxX: null, minY: null, maxY: null, minS: null, maxS: null, minD: null, maxD: null };
+    var v = { minS: 1e9, maxS: -1e9, minD: 1e9, maxD: -1e9 };
+    pila[sp++] = i; lab[i] = id;
+    while (sp) {
+      var p = pila[--sp], px = p % w, py = (p - px) / w;
+      a++; sx += px; sy += py;
+      if (px < mnx) { mnx = px; e.minX = [px, py]; }
+      if (px > mxx) { mxx = px; e.maxX = [px, py]; }
+      if (py < mny) { mny = py; e.minY = [px, py]; }
+      if (py > mxy) { mxy = py; e.maxY = [px, py]; }
+      var S = px + py, D = px - py;
+      if (S < v.minS) { v.minS = S; e.minS = [px, py]; }
+      if (S > v.maxS) { v.maxS = S; e.maxS = [px, py]; }
+      if (D < v.minD) { v.minD = D; e.minD = [px, py]; }
+      if (D > v.maxD) { v.maxD = D; e.maxD = [px, py]; }
+      if (px > 0 && osc[p - 1] && !lab[p - 1]) { lab[p - 1] = id; pila[sp++] = p - 1; }
+      if (px < w - 1 && osc[p + 1] && !lab[p + 1]) { lab[p + 1] = id; pila[sp++] = p + 1; }
+      if (py > 0 && osc[p - w] && !lab[p - w]) { lab[p - w] = id; pila[sp++] = p - w; }
+      if (py < h - 1 && osc[p + w] && !lab[p + w]) { lab[p + w] = id; pila[sp++] = p + w; }
+    }
+    comps.push(null);
+    if (a < minA || a > maxA) continue;
+    var bw = mxx - mnx + 1, bh = mxy - mny + 1;
+    if (bw < 6 || bh < 6 || bw / bh > 2 || bh / bw > 2) continue;
+    if (a / (bw * bh) < 0.45) continue;
+    var q1 = areaPoli([e.minX, e.minY, e.maxX, e.maxY]), q2 = areaPoli([e.minS, e.maxD, e.maxS, e.minD]);
+    var rel = a / Math.max(q1, q2, 1);
+    if (rel > 1.22) continue; // círculos y manchas redondas
+    comps[comps.length - 1] = { x: sx / a, y: sy / a, a: a, lado: Math.sqrt(a) };
+  }
+  return comps.filter(function (c) { return c; });
+}
+function areaPoli(p) {
+  var s = 0; for (var i = 0; i < p.length; i++) { var j = (i + 1) % p.length; s += p[i][0] * p[j][1] - p[j][0] * p[i][1]; }
+  return Math.abs(s) / 2;
+}
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+// ---- Elegir los 4 cuadrados que forman un ticket ----
+function elegirCuatro(cands, w, h) {
+  cands.sort(function (a, b) { return b.a - a.a; });
+  var c = cands.slice(0, 32), n = c.length, lista = [];
+  var razon = (GEO.mk[1][0] - GEO.mk[0][0]) / (GEO.mk[3][1] - GEO.mk[0][1]);
+  for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) for (var k = j + 1; k < n; k++) for (var l = k + 1; l < n; l++) {
+    var q = [c[i], c[j], c[k], c[l]];
+    var amax = Math.max(q[0].a, q[1].a, q[2].a, q[3].a), amin = Math.min(q[0].a, q[1].a, q[2].a, q[3].a);
+    if (amax > amin * 4) continue;
+    var cx = (q[0].x + q[1].x + q[2].x + q[3].x) / 4, cy = (q[0].y + q[1].y + q[2].y + q[3].y) / 4;
+    q.sort(function (a, b) { return Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx); });
+    var conv = true, sg = 0;
+    for (var m = 0; m < 4; m++) {
+      var A = q[m], B = q[(m + 1) % 4], C = q[(m + 2) % 4];
+      var cr = (B.x - A.x) * (C.y - B.y) - (B.y - A.y) * (C.x - B.x);
+      if (m === 0) sg = Math.sign(cr); else if (Math.sign(cr) !== sg) conv = false;
+    }
+    if (!conv) continue;
+    var e0 = dist(q[0], q[1]), e1 = dist(q[1], q[2]), e2 = dist(q[2], q[3]), e3 = dist(q[3], q[0]);
+    var off = 0, L, S;
+    if (e0 + e2 >= e1 + e3) { L = (e0 + e2) / 2; S = (e1 + e3) / 2; if (Math.max(e0, e2) > 1.6 * Math.min(e0, e2) || Math.max(e1, e3) > 1.6 * Math.min(e1, e3)) continue; off = 0; }
+    else { L = (e1 + e3) / 2; S = (e0 + e2) / 2; if (Math.max(e1, e3) > 1.6 * Math.min(e1, e3) || Math.max(e0, e2) > 1.6 * Math.min(e0, e2)) continue; off = 1; }
+    var asp = L / S;
+    if (asp < razon * 0.65 || asp > razon * 1.5) continue;
+    var recto = true, desv = 0;
+    for (m = 0; m < 4; m++) {
+      var P = q[m], Q1 = q[(m + 1) % 4], Q2 = q[(m + 3) % 4];
+      var ux = Q1.x - P.x, uy = Q1.y - P.y, wx = Q2.x - P.x, wy = Q2.y - P.y;
+      var cs = Math.abs((ux * wx + uy * wy) / (Math.hypot(ux, uy) * Math.hypot(wx, wy)));
+      if (cs > 0.42) recto = false; desv += cs;
+    }
+    if (!recto) continue;
+    var lado = (q[0].lado + q[1].lado + q[2].lado + q[3].lado) / 4;
+    var esperado = L * GEO.M / (GEO.mk[1][0] - GEO.mk[0][0]);
+    if (lado < esperado * 0.7 || lado > esperado * 1.45) continue;
+    var dc = Math.hypot(cx - w / 2, cy - h / 2) / Math.hypot(w, h);
+    var punt = Math.log(L) - dc * 3 - Math.abs(Math.log(asp / razon)) * 2 - Math.abs(Math.log(lado / esperado)) * 2 - desv;
+    lista.push({ punt: punt, q: q.slice(), off: off });
+  }
+  if (!lista.length) return null;
+  lista.sort(function (a, b) { return b.punt - a.punt; });
+  var res = [];
+  lista.slice(0, 6).forEach(function (mj) {
+    var q = mj.q, o = mj.off;
+    var A1 = [q[o], q[o + 1], q[(o + 2) % 4], q[(o + 3) % 4]];
+    var A2 = [A1[2], A1[3], A1[0], A1[1]];
+    // primero la orientación "derecha" (lado superior más arriba en la imagen)
+    if ((A1[0].y + A1[1].y) <= (A2[0].y + A2[1].y)) res.push(A1, A2); else res.push(A2, A1);
+  });
+  return res;
+}
+
+// ---- Leer el ticket ----
+function muestrear(g, w, h, H) {
+  return function (xm, ym) {
+    var p = aplicarH(H, xm, ym), x = p[0], y = p[1];
+    if (x < 0 || y < 0 || x >= w - 1 || y >= h - 1) return -1;
+    var x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, i = y0 * w + x0;
+    return g[i] * (1 - fx) * (1 - fy) + g[i + 1] * fx * (1 - fy) + g[i + w] * (1 - fx) * fy + g[i + w + 1] * fx * fy;
+  };
+}
+function mediana(a) { a = a.slice().sort(function (x, y) { return x - y; }); return a[Math.floor(a.length / 2)]; }
+
+function leerConEsquinas(g, w, h, esq) {
+  var dst = esq.map(function (p) { return [p.x, p.y]; });
+  var H = homografia(GEO.mk, dst); if (!H) return null;
+  var m = muestrear(g, w, h, H), i, j;
+  var bl = [];
+  for (i = 0; i < GEO.blancos.length; i++) {
+    var b = GEO.blancos[i];
+    for (var dx = -0.6; dx <= 0.6; dx += 0.6) for (var dy = -0.3; dy <= 0.3; dy += 0.3) { var vv = m(b[0] + dx, b[1] + dy); if (vv < 0) return null; bl.push(vv); }
+  }
+  var blanco = mediana(bl);
+  var ng = [];
+  for (i = 0; i < 4; i++) for (var a = -1.6; a <= 1.6; a += 0.8) for (var c = -1.6; c <= 1.6; c += 0.8) ng.push(m(GEO.mk[i][0] + a, GEO.mk[i][1] + c));
+  var negro = mediana(ng);
+  if (blanco - negro < 35) return null;
+  function osc(xm, ym) { var v = m(xm, ym); if (v < 0) return 0; return Math.max(0, Math.min(1, (blanco - v) / (blanco - negro))); }
+  // código
+  var bits = [], vals = [], dud = 0;
+  for (j = 0; j < GEO.nFil; j++) for (i = 0; i < GEO.nCol; i++) {
+    var cx = GEO.celX0 + i * GEO.paso, cy = GEO.celY0 + j * GEO.paso, s = 0, k = 0;
+    for (var u = -0.8; u <= 0.81; u += 0.4) for (var t = -0.8; t <= 0.81; t += 0.4) { s += osc(cx + u, cy + t); k++; }
+    var val = s / k; vals.push(val); bits.push(val > 0.5 ? 1 : 0);
+    if (val > 0.28 && val < 0.72) dud++;
+  }
+  if (dud > 2) return null;
+  var cod = decodificar(bits); if (!cod) return null;
+  // burbujas
+  var resp = [], valores = [], dudosa = false, rr = GEO.rb * 0.62;
+  for (var q = 0; q < 3; q++) {
+    var fila = [];
+    for (var L = 0; L < 5; L++) {
+      var s2 = 0, k2 = 0;
+      for (var ax = -rr; ax <= rr + 1e-9; ax += rr / 4) for (var ay = -rr; ay <= rr + 1e-9; ay += rr / 4) {
+        if (ax * ax + ay * ay > rr * rr) continue; s2 += osc(GEO.cols[L] + ax, GEO.filas[q] + ay); k2++;
+      }
+      fila.push(s2 / k2);
+    }
+    valores.push(fila);
+    var mx = Math.max.apply(null, fila), umbral = 0.36;
+    if (mx < umbral) { resp.push(''); if (mx > 0.24) dudosa = true; continue; }
+    var marcadas = [];
+    for (L = 0; L < 5; L++) if (fila[L] >= Math.max(umbral, mx * 0.6)) marcadas.push(L);
+    if (marcadas.length > 1) resp.push('X'); else resp.push(LETRAS[marcadas[0]]);
+    for (L = 0; L < 5; L++) if (marcadas.indexOf(L) < 0 && fila[L] > 0.24 && fila[L] < umbral) dudosa = true;
+  }
+  return { cursoId: cod.cursoId, n: cod.n, ticket: cod.ticket, resp: resp, valores: valores, dudosa: dudosa, esquinas: dst, H: H };
+}
+
+function centroEnMm(H, x, y) {
+  var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7], i = H[8];
+  var A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+  var det = a * A + b * B + c * C; if (Math.abs(det) < 1e-12) return null;
+  var inv = [A, -(b * i - c * h), b * f - c * e, B, a * i - c * g, -(a * f - c * d), C, -(a * h - b * g), a * e - b * d];
+  var w = inv[6] * x + inv[7] * y + inv[8];
+  return [(inv[0] * x + inv[1] * y + inv[2]) / w, (inv[3] * x + inv[4] * y + inv[5]) / w];
+}
+
+function leerTicket(g, w, h) {
+  var cands = buscarCuadrados(g, w, h);
+  if (cands.length < 4) return { ok: false, cands: cands };
+  var op = elegirCuatro(cands, w, h);
+  if (!op) return { ok: false, cands: cands };
+  var mejor = null, dm = 1e18;
+  for (var i = 0; i < op.length; i++) {
+    var r = leerConEsquinas(g, w, h, op[i]);
+    if (!r) continue;
+    // el centro de la imagen debe caer sobre este ticket (no sobre el de arriba o el de abajo)
+    var c = centroEnMm(r.H, w / 2, h / 2);
+    if (!c || c[1] < -9 || c[1] > GEO.H + 9 || c[0] < -25 || c[0] > GEO.W + 25) continue;
+    var cx = 0, cy = 0; r.esquinas.forEach(function (p) { cx += p[0] / 4; cy += p[1] / 4; });
+    var d = Math.hypot(cx - w / 2, cy - h / 2);
+    if (d < dm) { dm = d; mejor = r; }
+  }
+  if (mejor) { mejor.ok = true; return mejor; }
+  return { ok: false, cands: cands, esquinas: op[0].map(function (p) { return [p.x, p.y]; }) };
+}
+
+
+</script>
+<script>
+(function(){
+var LOGO='data:image/jpeg;base64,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';
+function $(id){return document.getElementById(id)}
+var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+var qs=new URLSearchParams(location.search);
+if(qs.get('api')){LS.set('tk_api',qs.get('api'));}
+var API=LS.get('tk_api','');
+var D=LS.get('tk_datos',null)||{cursos:[],pautas:{},reg:{},profesor:'',planilla:''};
+if(!D.escala)D.escala=[1.2,3,5,7];
+Object.keys(D.reg).forEach(function(k){if(Array.isArray(D.reg[k]))D.reg[k]={s:'P',r:D.reg[k]}});
+var COLA=LS.get('tk_cola',[]);
+var enviando=false,enLinea=false;
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function guardarLocal(){LS.set('tk_datos',D);LS.set('tk_cola',COLA)}
+function cursoPorId(id){for(var i=0;i<D.cursos.length;i++)if(D.cursos[i].id===id)return D.cursos[i];return null}
+function cursoPorCod(c){for(var i=0;i<D.cursos.length;i++)if(D.cursos[i].codigo===c)return D.cursos[i];return null}
+function estDe(curso,n){for(var i=0;i<curso.est.length;i++)if(curso.est[i].n===n)return curso.est[i];return null}
+function pautaDe(cod,t){return D.pautas[cod+'|'+t]||null}
+function puntaje(p,r){if(!p)return null;var s=0;for(var i=0;i<3;i++)if(r[i]&&r[i]===p.r[i])s++;return s}
+function textoR(x){return x==='X'?'Anulada':(x===''?'Sin marca':x)}
+function textoReg(g){return g.s==='A'?'Ausente':g.s==='N'?'No entregó':g.r.map(textoR).join(', ')}
+function igual(a,b){return a.s===b.s&&a.r.join()===b.r.join()}
+function fmt(n){return (Math.round(n*10+1e-9)/10).toFixed(1).replace('.',',')}
+// nota de un registro: número, 'A' (ausente) o null (sin pauta / sin registro)
+function notaDe(p,g){if(!g)return null;if(g.s==='A')return 'A';if(g.s==='N')return D.escala[0];if(!p)return null;return D.escala[puntaje(p,g.r)]}
+
+// ---------- Pantallas ----------
+var actual='inicio';
+function ver(id){['inicio','config','pautas','resultados','imprimir'].forEach(function(s){$(s).classList.toggle('oculto',s!==id)});
+  $('barraPrin').classList.remove('oculto');actual=id;window.scrollTo(0,0)}
+document.querySelectorAll('.volver').forEach(function(b){b.onclick=function(){ver('inicio');pintarEstado()}});
+
+function pintarEstado(msg,alerta){
+  var e=$('estado');
+  if(msg){e.textContent=msg;e.classList.toggle('alerta',!!alerta);return}
+  var t;
+  if(!API)t='Falta conectar la planilla.';
+  else if(!D.cursos.length)t='La planilla no tiene cursos todavía.';
+  else t=D.cursos.length+(D.cursos.length===1?' curso cargado. ':' cursos cargados. ');
+  if(COLA.length)t+=COLA.length+(COLA.length===1?' lectura por enviar':' lecturas por enviar')+(enLinea?'.':' (sin conexión; se enviarán solas).');
+  else if(API&&D.cursos.length)t+='Todo guardado en la planilla.';
+  e.textContent=t;e.classList.toggle('alerta',!API||(!enLinea&&COLA.length>0));
+  if(D.planilla){$('abrirPlanilla').href=D.planilla;$('abrirPlanilla').classList.remove('oculto')}else $('abrirPlanilla').classList.add('oculto');
+}
+
+// ---------- Conexión ----------
+function pedir(url,op){
+  return Promise.race([fetch(url,op).then(function(r){return r.json()}),new Promise(function(_,no){setTimeout(function(){no(new Error('tiempo'))},25000)})]);
+}
+function cargar(){
+  if(!API){ver('config');return Promise.resolve()}
+  pintarEstado('Cargando cursos y pautas…');
+  return pedir(API+'?accion=datos').then(function(r){
+    if(!r||!r.ok)throw new Error(r&&r.error||'respuesta');
+    var reg=r.reg||{};
+    // lo que aún no se envía manda sobre lo que viene de la planilla
+    COLA.forEach(function(c){if(c.tipo!=='reg')return;var k=c.item.curso+'|'+c.item.ticket+'|'+c.item.n;if(c.item.s==='B')delete reg[k];else reg[k]={s:c.item.s,r:c.item.r}});
+    D={cursos:r.cursos||[],pautas:r.pautas||{},reg:reg,profesor:r.profesor||'',planilla:r.planilla||'',escala:(r.escala&&r.escala.length===4)?r.escala:[1.2,3,5,7]};
+    COLA.forEach(function(c){if(c.tipo==='pauta')c.cursos.forEach(function(cod){D.pautas[cod+'|'+c.ticket]={fecha:c.fecha,r:c.r}})});
+    enLinea=true;guardarLocal();pintarEstado();enviarCola();
+  }).catch(function(e){
+    enLinea=false;
+    pintarEstado(D.cursos.length?'Sin conexión con la planilla. Puedes escanear igual: se guardará cuando vuelva la conexión.':'No se pudo conectar con la planilla. Revisa el enlace en Configuración y tu conexión a internet.',true);
+  });
+}
+function enviarCola(){
+  if(enviando||!COLA.length||!API)return;
+  enviando=true;
+  var lote,cuerpo;
+  if(COLA[0].tipo==='pauta'){lote=1;cuerpo={accion:'pauta',cursos:COLA[0].cursos,ticket:COLA[0].ticket,fecha:COLA[0].fecha,r:COLA[0].r}}
+  else{var items=[];for(var i=0;i<COLA.length&&COLA[i].tipo==='reg'&&items.length<25;i++)items.push(COLA[i].item);lote=items.length;cuerpo={accion:'registrar',items:items}}
+  pedir(API,{method:'POST',body:JSON.stringify(cuerpo)}).then(function(r){
+    if(!r||!r.ok)throw new Error(r&&r.error||'respuesta');
+    COLA.splice(0,lote);enLinea=true;guardarLocal();enviando=false;
+    actualizarSellos();if(actual==='inicio')pintarEstado();
+    if(COLA.length)enviarCola();
+  }).catch(function(){enviando=false;enLinea=false;if(actual==='inicio')pintarEstado()});
+}
+setInterval(enviarCola,15000);
+window.addEventListener('online',enviarCola);
+
+function registrar(curso,ticket,n,r,s){
+  s=s||'P';if(s!=='P')r=['','',''];
+  var item={curso:curso.codigo,ticket:ticket,n:n,s:s,r:r.slice(),cuando:new Date().toISOString()},k=curso.codigo+'|'+ticket+'|'+n;
+  if(s==='B')delete D.reg[k];else D.reg[k]={s:s,r:r.slice()};
+  COLA.push({tipo:'reg',item:item});guardarLocal();enviarCola();
+}
+
+// ---------- Configuración ----------
+$('irConfig').onclick=function(e){e.preventDefault();$('inApi').value=API;$('volverCfg').classList.toggle('oculto',!API);ver('config')};
+$('volverCfg').onclick=function(){ver('inicio');pintarEstado()};
+$('guardarApi').onclick=function(){
+  var v=$('inApi').value.trim();
+  if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(v)){$('estadoCfg').textContent='El enlace debe empezar con https://script.google.com/';return}
+  API=v;LS.set('tk_api',v);$('estadoCfg').textContent='Conectando…';
+  ver('inicio');cargar();
+};
+$('btnRecargar').onclick=function(){if(actual!=='inicio')ver('inicio');cargar()};
+
+// ---------- Selectores ----------
+function opcionesCursos(sel){sel.innerHTML=D.cursos.map(function(c){return '<option value="'+esc(c.codigo)+'">'+esc(c.nombre)+'</option>'}).join('')}
+function opcionesTickets(sel,max){var h='';for(var t=1;t<=max;t++)h+='<option value="'+t+'">Ticket N° '+t+'</option>';sel.innerHTML=h}
+
+// ---------- Pautas ----------
+var pR=['','',''],volverAEsc=false;
+function pintarLetrasPauta(){
+  var h='';for(var q=0;q<3;q++){h+='<div class="letras"><b>'+(q+1)+')</b>';
+    LETRAS.forEach(function(L){h+='<button class="letra'+(pR[q]===L?' si':'')+'" data-q="'+q+'" data-l="'+L+'">'+L+'</button>'});h+='</div>'}
+  $('pLetras').innerHTML=h;
+  $('pLetras').querySelectorAll('button').forEach(function(b){b.onclick=function(){pR[+b.dataset.q]=b.dataset.l;pintarLetrasPauta()}});
+}
+function cargarPautaElegida(){
+  var t=+$('pTicket').value,marc=[].slice.call($('pCursos').querySelectorAll('input:checked')).map(function(i){return i.value});
+  var p=null;for(var i=0;i<marc.length&&!p;i++)p=pautaDe(marc[i],t);
+  pR=p?p.r.slice():['','',''];$('pFecha').value=p&&p.fecha||'';pintarLetrasPauta();
+}
+function abrirPautas(cod,t){
+  if(!D.cursos.length){pintarEstado('Primero conecta la planilla con tus cursos.',true);return}
+  opcionesTickets($('pTicket'),16);if(t)$('pTicket').value=t;
+  $('pCursos').innerHTML='<label class="chk"><input type="checkbox" id="pTodos"> <b>Todos los cursos</b></label>'+D.cursos.map(function(c){return '<label class="chk"><input type="checkbox" value="'+esc(c.codigo)+'"'+((cod?c.codigo===cod:false)?' checked':'')+'> '+esc(c.nombre)+'</label>'}).join('');
+  if(!cod){var f=$('pCursos').querySelector('input[value]');if(f)f.checked=true}
+  $('pTodos').onchange=function(){var v=this.checked;$('pCursos').querySelectorAll('input[value]').forEach(function(i){i.checked=v});cargarPautaElegida()};
+  $('pCursos').querySelectorAll('input[value]').forEach(function(i){i.onchange=cargarPautaElegida});
+  $('pTicket').onchange=cargarPautaElegida;$('pEstado').textContent='';
+  cargarPautaElegida();ver('pautas');
+}
+$('irPautas').onclick=function(){volverAEsc=false;abrirPautas()};
+$('pGuardar').onclick=function(){
+  var cursos=[].slice.call($('pCursos').querySelectorAll('input[value]:checked')).map(function(i){return i.value});
+  if(pR.indexOf('')>=0){$('pEstado').textContent='Elige la respuesta correcta de las 3 preguntas.';return}
+  if(!cursos.length){$('pEstado').textContent='Marca al menos un curso.';return}
+  var t=+$('pTicket').value,fecha=$('pFecha').value||'';
+  cursos.forEach(function(c){D.pautas[c+'|'+t]={fecha:fecha,r:pR.slice()}});
+  COLA.push({tipo:'pauta',cursos:cursos,ticket:t,fecha:fecha,r:pR.slice()});guardarLocal();enviarCola();
+  $('pEstado').textContent='Pauta guardada para '+cursos.length+(cursos.length===1?' curso.':' cursos.');
+  if(volverAEsc){volverAEsc=false;setTimeout(function(){abrirEscaner();if(ultimo)mostrarLectura(ultimo,true)},500)}
+};
+
+// ---------- Resultados ----------
+$('irResultados').onclick=function(){
+  if(!D.cursos.length){pintarEstado('Primero conecta la planilla con tus cursos.',true);return}
+  opcionesCursos($('rCurso'));opcionesTickets($('rTicket'),16);$('rCurso').onchange=$('rTicket').onchange=function(){rSel=null;pintarResultados()};pintarResultados();ver('resultados')};
+var rSel=null;
+function pintarResultados(){
+  var c=cursoPorCod($('rCurso').value),t=+$('rTicket').value,p=pautaDe(c.codigo,t),reg=0,aus=0,falta=0,suma=0,nn=0;
+  var h='<tr><th>N°</th><th>Estudiante</th><th>Respuestas</th><th>Nota</th></tr>';
+  c.est.forEach(function(e){
+    var g=D.reg[c.codigo+'|'+t+'|'+e.n],nota=notaDe(p,g),sel=rSel===e.n;
+    var col,nt;
+    if(!g){falta++;col='<span class="falta">Falta</span>';nt='<span class="falta">—</span>'}
+    else if(g.s==='A'){aus++;col='<span class="aus">Ausente</span>';nt='<span class="aus">A</span>'}
+    else{reg++;
+      col=g.s==='N'?'<span class="mal">No entregó</span>':g.r.map(function(x,i){var cl=p?(x&&x===p.r[i]?'ok':'mal'):'';return '<span class="'+cl+'">'+(x==='X'?'Anulada':x===''?'—':x)+'</span>'}).join(' ');
+      nt=nota==null?'Sin pauta':'<b>'+fmt(nota)+'</b>';if(nota!=null){suma+=nota;nn++}}
+    h+='<tr class="fila'+(sel?' sel':'')+'" data-n="'+e.n+'"><td>'+e.n+'</td><td>'+esc(e.nombre)+'</td><td>'+col+'</td><td>'+nt+'</td></tr>';
+    if(sel)h+='<tr><td colspan="4" class="acc"><button class="btn sec peq" data-a="A">Ausente</button><button class="btn sec peq" data-a="N">No entregó (nota '+fmt(D.escala[0])+')</button>'+(g?'<button class="btn sec peq" data-a="B">Quitar registro</button>':'')+'</td></tr>';
+  });
+  $('rTabla').innerHTML=h;
+  $('rTabla').querySelectorAll('tr.fila').forEach(function(tr){tr.onclick=function(){var n=+tr.dataset.n;rSel=rSel===n?null:n;pintarResultados()}});
+  $('rTabla').querySelectorAll('td.acc button').forEach(function(b){b.onclick=function(){registrar(c,t,rSel,['','',''],b.dataset.a);rSel=null;pintarResultados()}});
+  var txt=reg+' registrados, '+aus+(aus===1?' ausente':' ausentes')+' y '+falta+' sin registro.';
+  if(nn)txt+=' Promedio del ticket: '+fmt(suma/nn)+'.';
+  if(!p&&reg)txt+=' Falta ingresar la pauta de este ticket.';
+  $('rResumen').textContent=txt;
+  $('rCerrar').classList.toggle('oculto',!falta);
+  $('rCerrar').onclick=function(){
+    if(!confirm('Los '+falta+' estudiantes sin registro en el Ticket N° '+t+' quedarán como ausentes (sin nota). ¿Continuar?'))return;
+    c.est.forEach(function(e){if(!D.reg[c.codigo+'|'+t+'|'+e.n])registrar(c,t,e.n,['','',''],'A')});
+    pintarResultados();
+  };
+}
+
+// ---------- Escáner ----------
+var video=$('video'),lienzo=$('lienzo'),ctxL=lienzo.getContext('2d'),flujo=null,corriendo=false,trabajo=document.createElement('canvas'),ctxT=trabajo.getContext('2d',{willReadFrequently:true});
+var previo='',ultimo=null,ignorar={},pausa=false,audio=null;
+$('irEscanear').onclick=function(){
+  if(!D.cursos.length){pintarEstado('Primero conecta la planilla con tus cursos.',true);return}
+  abrirEscaner();
+};
+function abrirEscaner(){
+  $('escaner').classList.remove('oculto');ver(actual);$('barraPrin').classList.add('oculto');
+  if(!ultimo)$('panel').innerHTML='<div class="sub">Las lecturas aparecen aquí. Sostén el celular firme, a unos 20 a 30 centímetros del ticket.</div>';
+  pausa=false;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('msgEsc').textContent='Este navegador no permite usar la cámara.';return}
+  navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}}).then(function(s){
+    flujo=s;video.srcObject=s;video.play();corriendo=true;requestAnimationFrame(ciclo);
+    var tr=s.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};
+    if(cap.torch){$('btnLuz').classList.remove('oculto');var on=false;$('btnLuz').onclick=function(){on=!on;tr.applyConstraints({advanced:[{torch:on}]}).catch(function(){})}}
+  }).catch(function(){$('msgEsc').textContent='No se pudo abrir la cámara. Revisa que el navegador tenga permiso para usarla.'});
+}
+function cerrarEscaner(){
+  corriendo=false;if(flujo){flujo.getTracks().forEach(function(t){t.stop()});flujo=null}
+  $('escaner').classList.add('oculto');$('barraPrin').classList.remove('oculto');ver('inicio');pintarEstado();
+}
+$('cerrarEsc').onclick=cerrarEscaner;
+var tUlt=0;
+function ciclo(ts){
+  if(!corriendo)return;
+  requestAnimationFrame(ciclo);
+  if(ts-tUlt<140||!video.videoWidth)return;tUlt=ts;
+  var vw=video.videoWidth,vh=video.videoHeight,k=Math.min(1,900/Math.min(vw,vh)),w=Math.round(vw*k),h=Math.round(vh*k);
+  if(trabajo.width!==w){trabajo.width=w;trabajo.height=h}
+  ctxT.drawImage(video,0,0,w,h);
+  var px=ctxT.getImageData(0,0,w,h).data,g=new Uint8ClampedArray(w*h);
+  for(var i=0,j=0;i<g.length;i++,j+=4)g[i]=(px[j]*77+px[j+1]*150+px[j+2]*29)>>8;
+  var r=leerTicket(g,w,h);
+  dibujar(r,w,h);
+  if(pausa)return;
+  if(!r.ok){previo='';$('msgEsc').textContent=r.esquinas?'Mantén quieto el celular…':'Encuadra un ticket con sus 4 cuadrados negros';return}
+  var clave=r.cursoId+'|'+r.n+'|'+r.ticket+'|'+r.resp.join(',');
+  if(clave!==previo){previo=clave;$('msgEsc').textContent='Leyendo…';return}
+  previo='';
+  var k2=r.cursoId+'|'+r.n+'|'+r.ticket;
+  if(ignorar[k2]&&Date.now()-ignorar[k2]<4000)return;
+  ignorar[k2]=Date.now();
+  aviso();$('msgEsc').textContent='Listo. Pasa al siguiente ticket';procesar(r);
+}
+function dibujar(r,w,h){
+  var cw=lienzo.clientWidth,ch=lienzo.clientHeight;if(lienzo.width!==cw||lienzo.height!==ch){lienzo.width=cw;lienzo.height=ch}
+  ctxL.clearRect(0,0,cw,ch);
+  var es=Math.max(cw/w,ch/h),ox=(cw-w*es)/2,oy=(ch-h*es)/2;
+  var e=r.esquinas;$('guia').style.display=e?'none':'block';if(!e)return;
+  ctxL.lineWidth=4;ctxL.strokeStyle=r.ok?'#2ee27a':'#ffd23f';ctxL.beginPath();
+  e.forEach(function(p,i){var x=ox+p[0]*es,y=oy+p[1]*es;i?ctxL.lineTo(x,y):ctxL.moveTo(x,y)});ctxL.closePath();ctxL.stroke();
+}
+function aviso(){
+  try{if(navigator.vibrate)navigator.vibrate(80)}catch(e){}
+  try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();var o=audio.createOscillator(),g=audio.createGain();o.frequency.value=1250;g.gain.value=.08;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.09)}catch(e){}
+}
+function procesar(r){
+  var c=cursoPorId(r.cursoId);
+  if(!c){pausa=false;$('panel').innerHTML='<div class="aviso">Esta hoja es de un curso que no está en tu planilla. Revisa la pestaña Cursos o imprime una hoja nueva.</div>';return}
+  var e=estDe(c,r.n);
+  if(!e){$('panel').innerHTML='<div class="aviso">El número de lista '+r.n+' no está en la lista de '+esc(c.nombre)+'.</div>';return}
+  ultimo={curso:c,est:e,ticket:r.ticket,resp:r.resp.slice(),dudosa:r.dudosa};
+  mostrarLectura(ultimo,false);
+}
+function mostrarLectura(L,yaVisto){
+  var c=L.curso,clave=c.codigo+'|'+L.ticket+'|'+L.est.n,antes=D.reg[clave],p=pautaDe(c.codigo,L.ticket),nuevo={s:'P',r:L.resp};
+  var eraAusente=antes&&antes.s==='A'&&!yaVisto;if(eraAusente)antes=null;
+  var avisos=[];
+  L.resp.forEach(function(x,i){if(x==='X')avisos.push('Pregunta '+(i+1)+': tiene dos marcas, queda anulada.');if(x==='')avisos.push('Pregunta '+(i+1)+': sin marca.')});
+  var h='<div class="nom">'+esc(L.est.nombre)+' <span id="sello"></span></div><div class="sub">'+esc(c.nombre)+' · N° '+L.est.n+' · Ticket N° '+L.ticket+'</div>';
+  h+='<div class="resps">'+L.resp.map(function(x,i){var cl=p?(x&&x===p.r[i]?' bien':' malo'):'';return '<div class="resp'+cl+'"><small>Pregunta '+(i+1)+'</small>'+(x==='X'?'Anulada':x===''?'—':x)+'</div>'}).join('')+'</div>';
+  var s=puntaje(p,L.resp);
+  h+=s==null?'<div class="aviso">Este ticket todavía no tiene pauta. La lectura se guarda igual y la nota se calcula cuando ingreses la pauta. <br><button class="btn sec peq" id="btnPauta">Ingresar pauta ahora</button></div>':'<div class="punt">Nota '+fmt(D.escala[s])+' <span style="font-size:16px;font-weight:600;color:var(--gris)">('+s+' de 3 buenas)</span></div>';
+  if(eraAusente)avisos.unshift('Estaba marcado como ausente. Ahora quedó registrado con su respuesta.');
+  avisos.forEach(function(a){h+='<div class="aviso">'+a+'</div>'});
+  var pendiente=false;
+  if(antes&&!igual(antes,nuevo)&&!yaVisto){
+    pendiente=true;
+    h+='<div class="aviso">Este ticket ya estaba registrado como: <b>'+textoReg(antes)+'</b>.<br><button class="btn rojo peq" id="btnReemp">Reemplazar</button><button class="btn sec peq" id="btnDejar">Dejar el anterior</button></div>';
+  }else if(!antes&&L.resp.join('')===''&&!yaVisto){
+    pendiente=true;
+    h+='<div class="aviso">Este ticket está en blanco. Si el estudiante no lo respondió, regístralo igual.<br><button class="btn prim peq" id="btnConf">Registrar en blanco (nota '+fmt(D.escala[0])+')</button><button class="btn sec peq" id="btnDejar">No registrar</button></div>';
+  }else if(L.dudosa&&!yaVisto){
+    pendiente=true;
+    h+='<div class="aviso">La lectura no quedó del todo clara. Revisa las respuestas.<br><button class="btn prim peq" id="btnConf">Están bien, guardar</button></div>';
+  }
+  h+='<button class="btn sec peq" id="btnCorr">Corregir respuestas</button>';
+  $('panel').innerHTML=h;
+  if(pendiente){
+    pausa=true;
+    if($('btnReemp'))$('btnReemp').onclick=function(){registrar(c,L.ticket,L.est.n,L.resp);pausa=false;mostrarLectura(L,true)};
+    if($('btnDejar'))$('btnDejar').onclick=function(){pausa=false;$('panel').innerHTML='<div class="sub">'+(antes?'Se dejó el registro anterior.':'No se registró.')+' Sigue escaneando.</div>'};
+    if($('btnConf'))$('btnConf').onclick=function(){registrar(c,L.ticket,L.est.n,L.resp);pausa=false;mostrarLectura(L,true)};
+  }else if(!yaVisto){
+    if(!antes||!igual(antes,nuevo))registrar(c,L.ticket,L.est.n,L.resp);
+    else L.repetido=true;
+  }
+  if($('btnPauta'))$('btnPauta').onclick=function(){volverAEsc=true;cerrarEscaner();abrirPautas(c.codigo,L.ticket)};
+  $('btnCorr').onclick=function(){pausa=true;corregir(L)};
+  actualizarSellos();
+}
+function actualizarSellos(){
+  var s=$('sello');if(!s||!ultimo)return;
+  var cl=ultimo.curso.codigo+'|'+ultimo.ticket+'|'+ultimo.est.n;
+  var enCola=COLA.some(function(c){return c.tipo==='reg'&&c.item.curso+'|'+c.item.ticket+'|'+c.item.n===cl});
+  var reg=D.reg[cl];
+  if(!reg)s.innerHTML='';
+  else if(ultimo.repetido&&!enCola)s.innerHTML='<span class="sello g">Ya estaba registrado</span>';
+  else s.innerHTML=enCola?'<span class="sello p">Por enviar</span>':'<span class="sello g">Guardado</span>';
+}
+function corregir(L){
+  var r=L.resp.slice();
+  function pintar(){
+    var h='<div class="nom">Corregir: '+esc(L.est.nombre)+'</div><div class="sub">Ticket N° '+L.ticket+'</div>';
+    for(var q=0;q<3;q++){h+='<div class="letras"><b>'+(q+1)+')</b>';
+      LETRAS.forEach(function(Lt){h+='<button class="letra'+(r[q]===Lt?' si':'')+'" data-q="'+q+'" data-v="'+Lt+'">'+Lt+'</button>'});
+      h+='<button class="letra ancha'+(r[q]==='X'?' si':'')+'" data-q="'+q+'" data-v="X">Anulada</button><button class="letra ancha'+(r[q]===''?' si':'')+'" data-q="'+q+'" data-v="">Sin marca</button></div>'}
+    h+='<button class="btn prim peq" id="cGuardar">Guardar</button><button class="btn sec peq" id="cCancelar">Cancelar</button>';
+    $('panel').innerHTML=h;
+    $('panel').querySelectorAll('.letra').forEach(function(b){b.onclick=function(){r[+b.dataset.q]=b.dataset.v;pintar()}});
+    $('cGuardar').onclick=function(){L.resp=r.slice();L.dudosa=false;registrar(L.curso,L.ticket,L.est.n,L.resp);pausa=false;mostrarLectura(L,true)};
+    $('cCancelar').onclick=function(){pausa=false;mostrarLectura(L,true)};
+  }
+  pintar();
+}
+
+// ---------- Hojas para imprimir ----------
+var INSTR=[
+ 'El puntaje máximo de esta evaluación es de 3 puntos.',
+ 'Lea detenidamente los encabezados de cada pregunta antes de responder el ticket de salida.',
+ 'Cuenta con 12 minutos para realizar la evaluación. Si Ud. Se presenta en la sala de clases una vez comenzada la evaluación, solo contará con el tiempo restante para realizarla (incluso si se realiza un retiro anticipado durante el ticket)',
+ 'Se prohíbe el uso por ley de celulares y audífonos durante y después de realizada la evaluación.',
+ 'Si corresponde, <b><u>las respuestas asociadas a preguntas de desarrollo</u></b> deben ser escritas con lápiz pasta (azul o negro) y presentar letra legible. Utilice el espacio asignado para la escritura de cada pregunta ya que no se revisarán desarrollos que se encuentren en otro lugar o espacio más que el dispuesto en el instrumento de evaluación. Además, toda respuesta de desarrollo debe contar con justificación.',
+ '<b><u>Las respuestas asociadas a preguntas de selección múltiple</u></b> deben marcarse con lápiz pasta (azul o negro) en la hoja de respuesta, rellenando completamente el círculo de la alternativa que usted considera correcta.',
+ '<b><u>No se aceptan correcciones o uso de corrector en la tabla de respuestas, en caso de ocurrir la respuesta a la pregunta, se anulará.</u></b> Si marca dos círculos en una misma pregunta, la respuesta se anulará.',
+ 'No se recibirán preguntas sobre la redacción.',
+ 'Quienes tengan actitudes deshonestas en alguna evaluación (como copiar, soplar, fotografiar, transcribir literalmente, presentar trabajos ajenos como propios, desarrollar y/o compartir el instrumento, antes, durante o después del mismo) directa o indirectamente, se les aplicará en el mismo día o en plazo máximo de 1 día hábil, una interrogación oral con nota máxima 4.0 según el articulo 12 del reglamento de evaluación y promoción del presente año, además de las sanciones que establezca el reglamento de convivencia escolar (art. 4, Faltas graves y art. 13, Faltas gravísimas)',
+ 'Los estudiantes que entreguen los instrumentos evaluativos sin responder o estando presentes no entreguen el mismo, serán evaluados con nota 1.2 registrando la situación en la hoja de vida del estudiante en el libro de clases. Esta situación se informará al apoderado con el fin de comunicar la sanción aplicada según el reglamento de convivencia escolar (art. 4, Faltas graves)',
+ 'Si alguna de las situaciones antes descritas se llegase a reiterar por segunda vez o más durante el año, el estudiante será evaluado con nota 1.2'
+];
+function profCorto(p){var w=String(p||'').trim().split(/\s+/);if(w.length>=3)return w.slice(0,-1).join(' ')+' '+w[w.length-1].charAt(0);return p||''}
+function cabecera(prof){return '<img class="logo" src="'+LOGO+'" alt=""><div class="dep">Departamento de ciencias<br>Profesor(a): '+esc(profCorto(prof))+'</div>'}
+function svgZona(cursoId,n,t){
+  var b=codificar(cursoId,n,t),s='<svg viewBox="0 0 100 24" xmlns="http://www.w3.org/2000/svg">';
+  GEO.mk.forEach(function(m){s+='<rect x="'+(m[0]-3.5)+'" y="'+(m[1]-3.5)+'" width="7" height="7" fill="#000"/>'});
+  GEO.filas.forEach(function(y,q){
+    s+='<text x="9" y="'+(y+1.5)+'" font-family="Times New Roman,Times,serif" font-size="4.3" fill="#000">'+(q+1)+')</text>';
+    GEO.cols.forEach(function(x,i){s+='<circle cx="'+x+'" cy="'+y+'" r="'+GEO.rb+'" fill="none" stroke="#000" stroke-width="0.25"/><text x="'+x+'" y="'+(y+0.95)+'" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="2.7" fill="#8c8c8c">'+LETRAS[i]+'</text>'});
+  });
+  for(var j=0;j<GEO.nFil;j++)for(var i=0;i<GEO.nCol;i++)if(b[j*GEO.nCol+i]){var cx=GEO.celX0+i*GEO.paso,cy=GEO.celY0+j*GEO.paso;s+='<rect x="'+(cx-1.5)+'" y="'+(cy-1.5)+'" width="3" height="3" fill="#000"/>'}
+  return s+'</svg>';
+}
+function htmlEstudiante(c,e,desde,conInstr,prof){
+  var h='';
+  if(conInstr){
+    h+='<div class="hoja">'+cabecera(prof)+
+      '<div class="pag1"><table class="cab1"><tr><td class="t" colspan="3">Ticket de salida</td></tr>'+
+      '<tr><td class="p" style="width:47%">Nombre: <span class="nombre">'+esc(e.nombre)+'</span></td><td class="p" style="width:24%">Curso: <span class="nombre">'+esc(c.nombre)+'</span></td><td class="p">Fecha:</td></tr>'+
+      '<tr><td colspan="3">Profesor: '+esc(prof)+'</td></tr></table>'+
+      '<div class="instr"><h3>INSTRUCCIONES GENERALES:</h3><ul>'+INSTR.map(function(t){return '<li>'+t+'</li>'}).join('')+'</ul></div></div></div>';
+  }
+  h+='<div class="hoja">'+cabecera(prof);
+  for(var k=0;k<8;k++){
+    var t=desde+k;
+    h+='<div class="tk" style="top:'+(34.9+k*35)+'mm"><div class="c"><span>Fecha:</span><span class="n">Ticket N° '+t+'</span><span class="e">'+esc(e.nombre)+' · '+esc(c.nombre)+'</span></div>'+
+      svgZona(c.id,e.n,t)+'<div class="ins">Rellena completamente el círculo de la alternativa que consideres correcta a partir de las preguntas del ticket.</div></div>';
+  }
+  return h+'</div>';
+}
+window.htmlHojas=function(c,ests,desde,conInstr,prof){return ests.map(function(e){return htmlEstudiante(c,e,desde,conInstr,prof)}).join('')};
+$('irImprimir').onclick=function(){
+  if(!D.cursos.length){pintarEstado('Primero conecta la planilla con tus cursos.',true);return}
+  opcionesCursos($('iCurso'));
+  function est(){var c=cursoPorCod($('iCurso').value);$('iEst').innerHTML='<option value="">Todo el curso ('+c.est.length+')</option>'+c.est.map(function(e){return '<option value="'+e.n+'">'+e.n+'. '+esc(e.nombre)+'</option>'}).join('')}
+  $('iCurso').onchange=est;est();ver('imprimir');
+};
+$('iVer').onclick=function(){
+  var c=cursoPorCod($('iCurso').value),n=$('iEst').value,ests=n?[estDe(c,+n)]:c.est;
+  if(c.id>63||ests.some(function(e){return e.n>63})){alert('Solo se pueden imprimir hasta 63 cursos y números de lista hasta 63.');return}
+  $('hojasWrap').innerHTML=window.htmlHojas(c,ests,+$('iRango').value,$('iInstr').checked,D.profesor);
+  $('impresion').classList.remove('oculto');['inicio','imprimir'].forEach(function(s){$(s).classList.add('oculto')});$('barraPrin').classList.add('oculto');
+  escalarVista();window.scrollTo(0,0);
+};
+function escalarVista(){var w=$('hojasWrap'),anc=216*96/25.4,k=Math.min(1,(window.innerWidth-16)/anc);w.style.width=anc+'px';w.style.transform='scale('+k+')';w.style.height=(w.scrollHeight*k)+'px';w.style.marginLeft=Math.max(8,(window.innerWidth-anc*k)/2)+'px'}
+window.addEventListener('resize',function(){if(!$('impresion').classList.contains('oculto')){$('hojasWrap').style.height='auto';escalarVista()}});
+$('impImprimir').onclick=function(){window.print()};
+$('impVolver').onclick=function(){$('impresion').classList.add('oculto');$('hojasWrap').innerHTML='';$('barraPrin').classList.remove('oculto');ver('imprimir')};
+$('abrirPlanilla').onclick=function(e){if(!D.planilla){e.preventDefault()}};
+
+// ---------- Inicio ----------
+ver(API?'inicio':'config');
+if(!API){$('volverCfg').classList.add('oculto')}
+pintarEstado();
+if(API)cargar();
+})();
+</script>
+</body>
+</html>
