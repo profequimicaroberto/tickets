@@ -121,6 +121,13 @@ table.lista td.acc{background:#eef6f6;padding:4px 6px 10px}
   <button class="btn prim" id="guardarApi" style="text-align:center">Guardar y conectar</button>
   <div class="estado" id="estadoCfg"></div>
   <button class="btn sec peq oculto" id="volverCfg">Volver</button>
+  <div id="bloqueCierre" class="oculto">
+    <h2 style="margin-top:34px">Cerrar semestre</h2>
+    <p>Guarda los registros, pautas y resúmenes del semestre en pestañas aparte de la planilla y deja todo limpio para empezar de nuevo con el Ticket N° 1. Los cursos y estudiantes se mantienen.</p>
+    <p>Hazlo una sola vez, cuando ya tengas las notas del semestre. Para el semestre nuevo imprime hojas nuevas.</p>
+    <button class="btn rojo" id="btnCierre" style="text-align:center">Cerrar semestre</button>
+    <div class="estado" id="estadoCierre"></div>
+  </div>
 </section>
 
 <!-- PAUTAS -->
@@ -538,7 +545,20 @@ function registrar(curso,ticket,n,r,s){
 }
 
 // ---------- Configuración ----------
-$('irConfig').onclick=function(e){e.preventDefault();$('inApi').value=API;$('volverCfg').classList.toggle('oculto',!API);ver('config')};
+$('irConfig').onclick=function(e){e.preventDefault();$('inApi').value=API;$('volverCfg').classList.toggle('oculto',!API);$('bloqueCierre').classList.toggle('oculto',!API);$('estadoCierre').textContent='';ver('config')};
+$('btnCierre').onclick=function(){
+  var e=$('estadoCierre');
+  if(COLA.length){e.textContent='Todavía hay '+COLA.length+' lecturas por enviar. Espera a tener conexión y vuelve a intentarlo.';enviarCola();return}
+  if(!confirm('Se guardará el semestre actual en pestañas aparte y la planilla quedará limpia para empezar con el Ticket N° 1. ¿Continuar?'))return;
+  if(!confirm('¿Seguro? Haz esto solo una vez por semestre.'))return;
+  e.textContent='Cerrando el semestre…';$('btnCierre').disabled=true;
+  pedir(API,{method:'POST',body:JSON.stringify({accion:'cerrarSemestre'})}).then(function(r){
+    if(!r||!r.ok)throw new Error(r&&r.error||'respuesta');
+    D.reg={};D.pautas={};guardarLocal();
+    e.textContent='Listo. El semestre quedó guardado en la planilla como "'+r.etiqueta+'". Ya puedes empezar con el Ticket N° 1.';
+    cargar();
+  }).catch(function(){e.textContent='No se pudo cerrar el semestre. Revisa tu conexión e inténtalo de nuevo.'}).then(function(){$('btnCierre').disabled=false});
+};
 $('volverCfg').onclick=function(){ver('inicio');pintarEstado()};
 $('guardarApi').onclick=function(){
   var v=$('inApi').value.trim();
@@ -758,6 +778,7 @@ var INSTR=[
  '<b><u>Las respuestas asociadas a preguntas de selección múltiple</u></b> deben marcarse con lápiz pasta (azul o negro) en la hoja de respuesta, rellenando completamente el círculo de la alternativa que usted considera correcta.',
  '<b><u>No se aceptan correcciones o uso de corrector en la tabla de respuestas, en caso de ocurrir la respuesta a la pregunta, se anulará.</u></b> Si marca dos círculos en una misma pregunta, la respuesta se anulará.',
  'No se recibirán preguntas sobre la redacción.',
+ 'Si se ausenta a una clase en la que se aplica un ticket de salida, ese ticket quedará pendiente y lo recuperará en la prueba semestral, que se aplicará hacia el final del semestre.',
  'Quienes tengan actitudes deshonestas en alguna evaluación (como copiar, soplar, fotografiar, transcribir literalmente, presentar trabajos ajenos como propios, desarrollar y/o compartir el instrumento, antes, durante o después del mismo) directa o indirectamente, se les aplicará en el mismo día o en plazo máximo de 1 día hábil, una interrogación oral con nota máxima 4.0 según el articulo 12 del reglamento de evaluación y promoción del presente año, además de las sanciones que establezca el reglamento de convivencia escolar (art. 4, Faltas graves y art. 13, Faltas gravísimas)',
  'Los estudiantes que entreguen los instrumentos evaluativos sin responder o estando presentes no entreguen el mismo, serán evaluados con nota 1.2 registrando la situación en la hoja de vida del estudiante en el libro de clases. Esta situación se informará al apoderado con el fin de comunicar la sanción aplicada según el reglamento de convivencia escolar (art. 4, Faltas graves)',
  'Si alguna de las situaciones antes descritas se llegase a reiterar por segunda vez o más durante el año, el estudiante será evaluado con nota 1.2'
