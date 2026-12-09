@@ -49,6 +49,7 @@ table.lista td.acc{background:#eef6f6;padding:4px 6px 10px}
 #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #lienzo{position:absolute;inset:0;width:100%;height:100%}
 #escaner .top{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;padding:12px;padding-top:max(12px,env(safe-area-inset-top));z-index:3}
+#escaner .top select{background:rgba(0,0,0,.65);color:#fff;border:2px solid #2ee27a;border-radius:10px;padding:8px 10px;font-size:16px;font-weight:700;width:auto;max-width:55vw}
 #escaner .top button{background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:16px}
 #guia{position:absolute;left:5%;right:5%;top:50%;transform:translateY(-50%);aspect-ratio:100/24;border:3px dashed rgba(255,255,255,.75);border-radius:6px;pointer-events:none}
 #msgEsc{position:absolute;left:0;right:0;top:calc(max(12px,env(safe-area-inset-top)) + 52px);text-align:center;color:#fff;font-size:16px;text-shadow:0 1px 3px #000;padding:0 12px}
@@ -177,7 +178,7 @@ table.lista td.acc{background:#eef6f6;padding:4px 6px 10px}
     <canvas id="lienzo"></canvas>
     <div id="guia"></div>
     <div id="msgEsc">Encuadra un ticket con sus 4 cuadrados negros</div>
-    <div class="top"><button id="cerrarEsc">Terminar</button><span style="flex:1"></span><button id="btnLuz" class="oculto">Linterna</button></div>
+    <div class="top"><button id="cerrarEsc">Terminar</button><select id="selTicket"></select><span style="flex:1"></span><button id="btnLuz" class="oculto">Linterna</button></div>
   </div>
   <div id="panel"><div class="sub">Las lecturas aparecen aquí.</div></div>
 </section>
@@ -314,7 +315,7 @@ function areaPoli(p) {
 function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 
 // ---- Elegir los 4 cuadrados que forman un ticket ----
-function elegirCuatro(cands, w, h) {
+function elegirCuatro(cands, w, h, cuantos) {
   cands.sort(function (a, b) { return b.a - a.a; });
   var c = cands.slice(0, 32), n = c.length, lista = [];
   var razon = (GEO.mk[1][0] - GEO.mk[0][0]) / (GEO.mk[3][1] - GEO.mk[0][1]);
@@ -355,7 +356,7 @@ function elegirCuatro(cands, w, h) {
   if (!lista.length) return null;
   lista.sort(function (a, b) { return b.punt - a.punt; });
   var res = [];
-  lista.slice(0, 6).forEach(function (mj) {
+  lista.slice(0, cuantos || 6).forEach(function (mj) {
     var q = mj.q, o = mj.off;
     var A1 = [q[o], q[o + 1], q[(o + 2) % 4], q[(o + 3) % 4]];
     var A2 = [A1[2], A1[3], A1[0], A1[1]];
@@ -432,15 +433,23 @@ function centroEnMm(H, x, y) {
   return [(inv[0] * x + inv[1] * y + inv[2]) / w, (inv[3] * x + inv[4] * y + inv[5]) / w];
 }
 
-function leerTicket(g, w, h) {
+// buscado: número de ticket que se quiere leer (opcional). Si se indica, los demás se ignoran.
+function leerTicket(g, w, h, buscado) {
   var cands = buscarCuadrados(g, w, h);
   if (cands.length < 4) return { ok: false, cands: cands };
-  var op = elegirCuatro(cands, w, h);
+  var op = elegirCuatro(cands, w, h, buscado ? 16 : 6);
   if (!op) return { ok: false, cands: cands };
-  var mejor = null, dm = 1e18;
+  var mejor = null, dm = 1e18, otro = 0;
   for (var i = 0; i < op.length; i++) {
     var r = leerConEsquinas(g, w, h, op[i]);
     if (!r) continue;
+    if (buscado) {
+      if (r.ticket !== buscado) { otro = r.ticket; continue; }
+      var cx0 = 0, cy0 = 0; r.esquinas.forEach(function (p) { cx0 += p[0] / 4; cy0 += p[1] / 4; });
+      var d0 = Math.hypot(cx0 - w / 2, cy0 - h / 2);
+      if (d0 < dm) { dm = d0; mejor = r; }
+      continue;
+    }
     // el centro de la imagen debe caer sobre este ticket (no sobre el de arriba o el de abajo)
     var c = centroEnMm(r.H, w / 2, h / 2);
     if (!c || c[1] < -9 || c[1] > GEO.H + 9 || c[0] < -25 || c[0] > GEO.W + 25) continue;
@@ -449,7 +458,7 @@ function leerTicket(g, w, h) {
     if (d < dm) { dm = d; mejor = r; }
   }
   if (mejor) { mejor.ok = true; return mejor; }
-  return { ok: false, cands: cands, esquinas: op[0].map(function (p) { return [p.x, p.y]; }) };
+  return { ok: false, otro: otro, cands: cands, esquinas: op[0].map(function (p) { return [p.x, p.y]; }) };
 }
 
 
@@ -648,6 +657,9 @@ $('irEscanear').onclick=function(){
   if(!D.cursos.length){pintarEstado('Primero conecta la planilla con tus cursos.',true);return}
   abrirEscaner();
 };
+var tSel=LS.get('tk_tsel',0);
+(function(){var h='<option value="0">Leer: todos los tickets</option>';for(var t=1;t<=16;t++)h+='<option value="'+t+'">Leer: solo Ticket N° '+t+'</option>';$('selTicket').innerHTML=h;$('selTicket').value=String(tSel)})();
+$('selTicket').onchange=function(){tSel=+this.value;LS.set('tk_tsel',tSel);previo='';this.blur();if(pausa){pausa=false;$('panel').innerHTML='<div class="sub">'+(tSel?'Ahora se lee solo el Ticket N° '+tSel+'.':'Ahora se leen todos los tickets.')+'</div>'}};
 function abrirEscaner(){
   $('escaner').classList.remove('oculto');ver(actual);$('barraPrin').classList.add('oculto');
   if(!ultimo)$('panel').innerHTML='<div class="sub">Las lecturas aparecen aquí. Sostén el celular firme, a unos 20 a 30 centímetros del ticket.</div>';
@@ -674,10 +686,10 @@ function ciclo(ts){
   ctxT.drawImage(video,0,0,w,h);
   var px=ctxT.getImageData(0,0,w,h).data,g=new Uint8ClampedArray(w*h);
   for(var i=0,j=0;i<g.length;i++,j+=4)g[i]=(px[j]*77+px[j+1]*150+px[j+2]*29)>>8;
-  var r=leerTicket(g,w,h);
+  var r=leerTicket(g,w,h,tSel||0);
   dibujar(r,w,h);
   if(pausa)return;
-  if(!r.ok){previo='';$('msgEsc').textContent=r.esquinas?'Mantén quieto el celular…':'Encuadra un ticket con sus 4 cuadrados negros';return}
+  if(!r.ok){previo='';$('msgEsc').textContent=r.otro&&tSel?'Ese es el Ticket N° '+r.otro+'. Apunta al Ticket N° '+tSel:(r.esquinas?'Mantén quieto el celular…':(tSel?'Encuadra el Ticket N° '+tSel:'Encuadra un ticket con sus 4 cuadrados negros'));return}
   var clave=r.cursoId+'|'+r.n+'|'+r.ticket+'|'+r.resp.join(',');
   if(clave!==previo){previo=clave;$('msgEsc').textContent='Leyendo…';return}
   previo='';
@@ -690,8 +702,8 @@ function dibujar(r,w,h){
   var cw=lienzo.clientWidth,ch=lienzo.clientHeight;if(lienzo.width!==cw||lienzo.height!==ch){lienzo.width=cw;lienzo.height=ch}
   ctxL.clearRect(0,0,cw,ch);
   var es=Math.max(cw/w,ch/h),ox=(cw-w*es)/2,oy=(ch-h*es)/2;
-  var e=r.esquinas;$('guia').style.display=e?'none':'block';if(!e)return;
-  ctxL.lineWidth=4;ctxL.strokeStyle=r.ok?'#2ee27a':'#ffd23f';ctxL.beginPath();
+  var e=r.ok?[[-1.5,-1.5],[GEO.W+1.5,-1.5],[GEO.W+1.5,GEO.H+1.5],[-1.5,GEO.H+1.5]].map(function(m){return aplicarH(r.H,m[0],m[1])}):null;$('guia').style.display=e?'none':'block';if(!e)return;
+  ctxL.lineWidth=4;ctxL.strokeStyle='#2ee27a';ctxL.beginPath();
   e.forEach(function(p,i){var x=ox+p[0]*es,y=oy+p[1]*es;i?ctxL.lineTo(x,y):ctxL.moveTo(x,y)});ctxL.closePath();ctxL.stroke();
 }
 function aviso(){
